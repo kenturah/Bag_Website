@@ -147,7 +147,7 @@ function renderProducts() {
       : p.tag === "deal" ? '<span class="card-badge deal">Deal</span>'
       : p.tag === "new" ? '<span class="card-badge">New</span>' : "";
     return (
-      '<article class="card' + (p.stock <= 0 ? " soldout" : "") + '" data-id="' + esc(p.id) + '">' +
+      '<article class="card' + (p.stock <= 0 ? " soldout" : "") + '" data-id="' + esc(p.id) + '" tabindex="0" aria-label="' + esc(p.name) + ', ' + money(p.price) + '">' +
         '<div class="card-media">' + badge + mediaFor(p) +
           '<button class="fab-add" data-id="' + esc(p.id) + '" aria-label="Add ' + esc(p.name) + ' to bag"' + (s.left <= 0 ? " disabled" : "") + ">" +
             ICON.plus + "</button>" +
@@ -166,8 +166,18 @@ function renderProducts() {
   moreBtn.hidden = left <= 0;
   moreBtn.textContent = "Show more (" + left + ")";
 
+  grid.querySelectorAll(".card").forEach(function (cardEl) {
+    cardEl.addEventListener("click", function (ev) {
+      if (ev.target.closest(".fab-add")) return;
+      openProductDetail(cardEl.getAttribute("data-id"));
+    });
+    cardEl.addEventListener("keydown", function (ev) {
+      if ((ev.key === "Enter" || ev.key === " ") && ev.target === cardEl) { ev.preventDefault(); openProductDetail(cardEl.getAttribute("data-id")); }
+    });
+  });
   grid.querySelectorAll(".fab-add:not([disabled])").forEach(function (btn) {
     btn.addEventListener("click", function (ev) {
+      ev.stopPropagation(); // add straight to the bag, without opening the details
       var id = btn.getAttribute("data-id");
       addToCart(id);
       btn.classList.add("added");
@@ -217,62 +227,151 @@ function renderHeroCard() {
   document.getElementById("heroCardPrice").textContent = money(p.price) + (p.stock > 0 ? "" : " · sold out");
 }
 
-function openProductDetail(id) {
+// ---------- Product details (centred window, page blurred behind) ----------
+var COLOUR_HEX = {
+  ivory: "#EFE6D2", cream: "#F1E8D6", white: "#F4F1EA", beige: "#D9C6A5", khaki: "#A89F7A", taupe: "#8B7B6B",
+  tan: "#B5835A", caramel: "#B77A3E", cognac: "#9A5B34", brown: "#6B4A2E", coffee: "#4B3325", espresso: "#3B2A22",
+  black: "#1E1A17", grey: "#8A8A8A", gray: "#8A8A8A", silver: "#C9C9CC", gold: "#C8A55A",
+  burgundy: "#6B1E2A", wine: "#5A1626", red: "#A3262F", rosewood: "#9E5A5A", blush: "#E3B7B0", pink: "#E59AAE",
+  purple: "#5B2A6E", lilac: "#B9A2D0", navy: "#1F2A44", blue: "#2F4F8A", emerald: "#1E6B4E", green: "#3C6E47",
+  mint: "#A8D8C0", orange: "#D9772F", apricot: "#F2B489", yellow: "#E7C547"
+};
+
+// Products that are the same item in another colour, e.g. "Navy Floral Patent Tote" and "Black Floral Patent Tote".
+function colourOptions(p) {
+  var words = p.name.split(" ");
+  if (!COLOUR_HEX[words[0].toLowerCase()]) return [];
+  var rest = words.slice(1).join(" ").toLowerCase();
+  var list = PRODUCTS.filter(function (x) {
+    var w = x.name.split(" ");
+    return COLOUR_HEX[w[0].toLowerCase()] && w.slice(1).join(" ").toLowerCase() === rest && x.category === p.category;
+  });
+  return list.length > 1 ? list : [];
+}
+
+var deliveryState = "FCT (Abuja)";
+try { deliveryState = localStorage.getItem("tn_delivery_state") || deliveryState; } catch (e) {}
+
+function deliveryFacts() {
+  var abuja = deliveryState === "FCT (Abuja)";
+  var times = CONFIG.deliveryTimes || {};
+  return (
+    "<div>" + ICON.truck + "<p><b>" + (abuja ? "Arrives in about " + esc(times.abuja || "1 to 2 days") : "Arrives in about " + esc(times.other || "3 to 5 days")) + "</b>" +
+      "<span>" + (abuja ? "Dispatch rider within Abuja" : "Sent by courier from Abuja") + "</span></p></div>" +
+    "<div>" + ICON.card + "<p><b>" + (abuja ? "Pay on delivery available" : "Pay with Paystack or transfer") + "</b>" +
+      "<span>" + (abuja ? "Or pay now with Paystack" : "Pay on delivery is for Abuja only") + "</span></p></div>"
+  );
+}
+
+function openProductDetail(id, keepQty) {
   var p = PRODUCTS.filter(function (pr) { return pr.id === id; })[0];
   if (!p) return;
   var s = stockInfo(p);
+  var colours = colourOptions(p);
+  var openPanel = 0;
+  var isHome = p.category === "Appliances";
+  var panels = [
+    ["Details", describe(p)],
+    [isHome ? "Use and care" : "Care", isHome
+      ? "Check the item when it arrives. Follow the instructions in the box, and keep the box and receipt in case you need to return it."
+      : "Wipe with a soft, dry cloth. Keep it stuffed and in its dust bag when not in use, away from direct sun and damp."],
+    ["Delivery and returns", "Sent from Abuja to every state in Nigeria. Delivery depends on your location and the rider, so we confirm the fee with you on WhatsApp. If something is wrong with your order, tell us within 24 hours of delivery and we will put it right."]
+  ];
 
-  function bodyHtml(qty) {
+  function html(qty) {
+    var colourRow = colours.length ? (
+      '<div class="pd-colours"><span class="pd-label"><b>Colour:</b> ' + esc(p.name.split(" ")[0]) + "</span><div class=\"swatches\">" +
+      colours.map(function (c) {
+        var word = c.name.split(" ")[0];
+        var on = c.id === p.id;
+        return '<button class="swatch' + (on ? " on" : "") + (c.stock <= 0 ? " out" : "") + '" data-colour="' + esc(c.id) + '" aria-label="' + esc(word) + (c.stock <= 0 ? ", sold out" : "") + '" aria-pressed="' + on + '" title="' + esc(word) + '">' +
+          '<span style="background:' + COLOUR_HEX[word.toLowerCase()] + '"></span></button>';
+      }).join("") + "</div></div>"
+    ) : "";
+
     return (
       '<div class="pd">' +
-        '<div class="pd-media">' + mediaFor(p) + "</div>" +
+        '<div class="pd-media">' + (p.tag === "new" ? '<span class="card-badge">New</span>' : p.tag === "deal" ? '<span class="card-badge deal">Deal</span>' : "") + mediaFor(p) + "</div>" +
         '<div class="pd-info">' +
-          '<span class="pd-cat">' + esc(catLabel(p.category)) + (isSignature(p) ? " · Signature" : "") + "</span>" +
-          '<h2 class="pd-name">' + esc(p.name) + "</h2>" +
+          '<span class="pd-cat">' + esc(isSignature(p) ? "Signature collection" : "Everyday collection") + " · " + esc(catLabel(p.category)) + "</span>" +
+          '<h2 class="pd-name" id="pdTitle">' + esc(p.name) + "</h2>" +
           '<div class="pd-price-row"><span class="price">' + money(p.price) + "</span>" +
             (p.was ? '<span class="was">' + money(p.was) + "</span>" : "") +
             '<span class="pd-stock ' + s.cls + '">' + s.text + "</span></div>" +
           '<p class="pd-desc">' + esc(describe(p)) + "</p>" +
+          colourRow +
           (s.left <= 0 ? "" : (
             '<div class="pd-buy">' +
               '<div class="pd-qty-row">' +
                 '<button class="qty-btn" id="pdDec" aria-label="One less"' + (qty <= 1 ? " disabled" : "") + ">−</button>" +
-                '<span class="qty-val" id="pdQtyVal" aria-live="polite">' + qty + "</span>" +
+                '<span class="qty-val" aria-live="polite">' + qty + "</span>" +
                 '<button class="qty-btn" id="pdInc" aria-label="One more"' + (qty >= s.left ? " disabled" : "") + ">+</button>" +
               "</div>" +
               '<button class="sheet-cta primary" id="pdAddBtn">' + ICON.bag + "Add to bag · " + money(p.price * qty) + "</button>" +
             "</div>"
           )) +
-          '<a class="pd-ask" href="' + esc(waLink("Hi " + CONFIG.brandName + ", I'd like to ask about the " + p.name + ".")) + '" target="_blank" rel="noopener">' + ICON.chat + "Ask about this on WhatsApp</a>" +
-          '<div class="pd-facts">' +
-            "<div>" + ICON.truck + "<p style=\"margin:0\"><b>Delivered from Abuja</b><span>To every state. We confirm the delivery fee with you on WhatsApp.</span></p></div>" +
-            "<div>" + ICON.card + "<p style=\"margin:0\"><b>Pay your way</b><span>Paystack, bank transfer, or on delivery within Abuja.</span></p></div>" +
+          '<a class="pd-ask" href="' + esc(waLink("Hi " + CONFIG.brandName + ", I'd like to ask about the " + p.name + " (" + money(p.price) + ").")) + '" target="_blank" rel="noopener">' + ICON.chat + "Ask about this on WhatsApp</a>" +
+          '<div class="pd-delivery">' +
+            '<label for="pdState">Delivery to</label>' +
+            '<select id="pdState">' + NG_STATES.map(function (st) { return "<option" + (st === deliveryState ? " selected" : "") + ">" + esc(st) + "</option>"; }).join("") + "</select>" +
+            '<div class="pd-facts" id="pdFacts">' + deliveryFacts() + "</div>" +
           "</div>" +
+          '<div class="pd-panels">' + panels.map(function (x, i) {
+            var open = i === openPanel;
+            return '<div class="pd-panel"><button class="pd-panel-btn" data-panel="' + i + '" aria-expanded="' + open + '">' + esc(x[0]) + "<span>" + (open ? "−" : "+") + "</span></button>" +
+              (open ? "<p>" + esc(x[1]) + "</p>" : "") + "</div>";
+          }).join("") + "</div>" +
         "</div>" +
       "</div>"
     );
   }
 
-  function wire(qty) {
-    var dec = document.getElementById("pdDec");
-    var inc = document.getElementById("pdInc");
-    var addBtn = document.getElementById("pdAddBtn");
-    if (dec) dec.addEventListener("click", function () { renderBody(Math.max(1, qty - 1)); });
-    if (inc) inc.addEventListener("click", function () { renderBody(Math.min(s.left, qty + 1)); });
-    if (addBtn) addBtn.addEventListener("click", function () {
+  var qty = keepQty || 1;
+  function render() {
+    var body = document.getElementById("productBody");
+    var scroll = body.scrollTop;
+    body.innerHTML = html(qty);
+    body.scrollTop = scroll;
+    wire();
+  }
+  function wire() {
+    var dec = document.getElementById("pdDec"), inc = document.getElementById("pdInc"), add = document.getElementById("pdAddBtn");
+    if (dec) dec.addEventListener("click", function () { qty = Math.max(1, qty - 1); render(); });
+    if (inc) inc.addEventListener("click", function () { qty = Math.min(s.left, qty + 1); render(); });
+    if (add) add.addEventListener("click", function () {
       addQtyToCart(p.id, qty);
-      closeSheet();
+      closeProduct();
+      showToast(p.name + " added to your bag");
       openCart();
     });
-  }
-  function renderBody(qty) {
-    document.getElementById("infoSheetBody").innerHTML = bodyHtml(qty);
-    wire(qty);
+    document.querySelectorAll("#productBody [data-colour]").forEach(function (b) {
+      b.addEventListener("click", function () { openProductDetail(b.getAttribute("data-colour")); });
+    });
+    document.querySelectorAll("#productBody [data-panel]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.getAttribute("data-panel"));
+        openPanel = openPanel === i ? -1 : i;
+        render();
+      });
+    });
+    document.getElementById("pdState").addEventListener("change", function () {
+      deliveryState = this.value;
+      try { localStorage.setItem("tn_delivery_state", deliveryState); } catch (e) {}
+      document.getElementById("pdFacts").innerHTML = deliveryFacts();
+    });
   }
 
-  openSheet(catLabel(p.category), bodyHtml(1), true);
-  wire(1);
+  if (!anyOpen()) lastFocus = document.activeElement;
+  document.getElementById("productCrumb").innerHTML = "Shop <span aria-hidden=\"true\">/</span> " + esc(catLabel(p.category));
+  document.getElementById("productBody").scrollTop = 0;
+  render();
+  document.getElementById("productBody").scrollTop = 0;
+  setOpen(document.getElementById("productModal"), true);
+  syncOverlay();
+  setTimeout(function () { document.getElementById("productCloseBtn").focus(); }, 60);
 }
+
+function closeProduct() { setOpen(document.getElementById("productModal"), false); syncOverlay(); }
 
 // ---------- Sheets, drawers and menu ----------
 var lastFocus = null;
@@ -283,7 +382,7 @@ function setOpen(el, open) {
 }
 
 function anyOpen() {
-  return ["cartDrawer", "infoSheet", "menuDrawer"].some(function (id) { return document.getElementById(id).classList.contains("open"); });
+  return ["cartDrawer", "infoSheet", "menuDrawer", "productModal"].some(function (id) { return document.getElementById(id).classList.contains("open"); });
 }
 
 function syncOverlay() {
@@ -299,7 +398,7 @@ function openSheet(title, html, wide) {
   document.getElementById("infoSheetTitle").textContent = title;
   document.getElementById("infoSheetBody").innerHTML = html;
   document.getElementById("infoSheetBody").scrollTop = 0;
-  sheet.classList.toggle("wide", !!wide);
+  setOpen(document.getElementById("productModal"), false);
   setOpen(document.getElementById("cartDrawer"), false);
   setOpen(document.getElementById("menuDrawer"), false);
   setOpen(sheet, true);
@@ -326,6 +425,7 @@ function closeMenu() {
 }
 
 function closeAll() {
+  closeProduct();
   closeCart();
   closeSheet();
   closeMenu();
@@ -395,6 +495,7 @@ document.getElementById("moreBtn").addEventListener("click", function () {
 
 document.getElementById("drawerCloseBtn").addEventListener("click", closeCart);
 document.getElementById("infoSheetCloseBtn").addEventListener("click", closeSheet);
+document.getElementById("productCloseBtn").addEventListener("click", closeProduct);
 document.getElementById("overlay").addEventListener("click", closeAll);
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeAll(); });
 

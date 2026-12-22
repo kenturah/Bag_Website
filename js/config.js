@@ -31,6 +31,9 @@ var CONFIG = {
   // Only the PUBLIC key goes here. The SECRET key never goes in the website.
   paystackPublicKey: "",
 
+  // Shown on each product. TODO: confirm these with the riders and courier.
+  deliveryTimes: { abuja: "1 to 2 days", other: "3 to 5 days" },
+
   // Items at or above this price appear in the "Signature" collection.
   signatureMinPrice: 25000,
 

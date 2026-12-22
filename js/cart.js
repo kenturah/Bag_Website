@@ -106,6 +106,7 @@ function openCart() {
     if (!anyOpen()) lastFocus = document.activeElement;
     setOpen(document.getElementById("infoSheet"), false);
     setOpen(document.getElementById("menuDrawer"), false);
+    setOpen(document.getElementById("productModal"), false);
     setOpen(document.getElementById("cartDrawer"), true);
     syncOverlay();
     setTimeout(function () { document.getElementById("drawerCloseBtn").focus(); }, 50);
