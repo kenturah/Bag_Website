@@ -17,8 +17,8 @@ var ICON = {
   user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.7 7.5-5.7s6.3 1.9 7.5 5.7"/></svg>',
   chat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/></svg>',
   shield: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
-  plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-  tick: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  tick: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
   bag: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8.5h14l-1.2 12H6.2z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>'
 };
 
@@ -150,10 +150,10 @@ function renderProducts() {
       '<article class="card' + (p.stock <= 0 ? " soldout" : "") + '" data-id="' + esc(p.id) + '">' +
         '<div class="card-media">' + badge + mediaFor(p) +
           '<button class="fab-add" data-id="' + esc(p.id) + '" aria-label="Add ' + esc(p.name) + ' to bag"' + (s.left <= 0 ? " disabled" : "") + ">" +
-            ICON.plus + '<span class="lbl">Add to bag</span></button>' +
+            ICON.plus + "</button>" +
         "</div>" +
         '<div class="card-info">' +
-          '<button class="name" data-open="' + esc(p.id) + '" style="text-align:left">' + esc(p.name) + "</button>" +
+          '<div class="name">' + esc(p.name) + "</div>" +
           '<div class="price-row"><span class="price">' + money(p.price) + "</span>" +
             (p.was ? '<span class="was">' + money(p.was) + "</span>" : "") + "</div>" +
           '<div class="stock-line ' + s.cls + '">' + s.text + "</div>" +
@@ -162,22 +162,16 @@ function renderProducts() {
     );
   }).join("");
 
-  moreBtn.hidden = list.length <= shownCount;
-  moreBtn.textContent = "Show more (" + (list.length - shownCount) + ")";
+  var left = list.length - visible.length;
+  moreBtn.hidden = left <= 0;
+  moreBtn.textContent = "Show more (" + left + ")";
 
-  grid.querySelectorAll(".card").forEach(function (cardEl) {
-    cardEl.addEventListener("click", function (ev) {
-      if (ev.target.closest(".fab-add")) return;
-      openProductDetail(cardEl.getAttribute("data-id"));
-    });
-  });
   grid.querySelectorAll(".fab-add:not([disabled])").forEach(function (btn) {
     btn.addEventListener("click", function (ev) {
-      ev.stopPropagation(); // do not also open the product details
       var id = btn.getAttribute("data-id");
       addToCart(id);
       btn.classList.add("added");
-      btn.innerHTML = ICON.tick + '<span class="lbl">Added</span>';
+      btn.innerHTML = ICON.tick;
       var p = PRODUCTS.filter(function (x) { return x.id === id; })[0];
       showToast((p ? p.name : "Item") + " added to your bag");
       setTimeout(renderProducts, 900);

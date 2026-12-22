@@ -6,15 +6,17 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: 16.5px;
   line-height: 1.55;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
 }
 button { font-family: inherit; font-size: inherit; color: inherit; cursor: pointer; border: none; background: none; padding: 0; }
 input, select, textarea { font-family: inherit; font-size: 16px; color: var(--ink); }
 img, svg { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
 a { color: inherit; text-decoration: none; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 500; margin: 0; letter-spacing: -.005em; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; letter-spacing: -.005em; }
 
 /* Accessibility and phone safe areas */
 :focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; border-radius: 4px; }
