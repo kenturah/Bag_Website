@@ -74,7 +74,7 @@ function loadProductCache() {
     if (Date.now() - saved.at > PRODUCT_CACHE_MAX_AGE) return false;
     PRODUCTS = sortLikeStore(saved.rows.map(rowToProduct));
     reconcileCart();
-    if (tabList().indexOf(state.category) === -1) state.category = "Home";
+    if (tabList().indexOf(state.category) === -1) state.category = "All";
     return true;
   } catch (e) { return false; }
 }
@@ -92,7 +92,7 @@ function refreshProducts() {
     dbOnline = true;
     saveProductCache(res.data);
     reconcileCart();
-    if (tabList().indexOf(state.category) === -1) state.category = "Home";
+    if (tabList().indexOf(state.category) === -1) state.category = "All";
     return true;
   }).catch(function () { dbOnline = false; return false; });
 }

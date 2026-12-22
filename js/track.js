@@ -28,7 +28,7 @@
     try { return new Date(iso).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return ""; }
   }
   function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
-  function label(key) { var m = STEPS.filter(function (s) { return s[0] === key; })[0]; return m ? m[1] : (key === "cancelled" ? "Cancelled" : key); }
+  function label(key) { var m = STEPS.filter(function (s) { return s[0] === key; })[0]; return m ? m[1] : ({ cancelled: "Cancelled", paid: "Payment received", payment_check: "Payment being checked" }[key] || key); }
   function waHelp(no) {
     var text = "Hello " + CONFIG.brandName + ", I am asking about my order " + no + ".";
     return "https://wa.me/" + String(CONFIG.whatsappNumber).replace(/\D/g, "") + "?text=" + encodeURIComponent(text);

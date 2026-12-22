@@ -6,7 +6,7 @@
   var STATUSES = [["placed", "Placed"], ["confirmed", "Confirmed"], ["packed", "Packed"], ["out_for_delivery", "Out for delivery"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
   var PAY = [["unpaid", "Unpaid"], ["paid", "Paid"], ["refunded", "Refunded"]];
   var METHODS = { transfer: "Bank transfer", cod: "Pay on delivery", card: "Card", whatsapp: "WhatsApp" };
-  var DEFAULT_CATS = ["Bags", "Accessories", "Appliances"];
+  var DEFAULT_CATS = ["Bags", "Accessories", "Appliances", "Men"];
 
   var app = document.getElementById("app");
   var sbc = null, products = [], orders = [], tab = "products", search = "", ordFilter = "all";

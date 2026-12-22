@@ -1,23 +1,41 @@
 "use strict";
 /* SITE SETTINGS. Everything you must fill in before launch lives in this file. */
 var CONFIG = {
-  // TODO: choose the real business name. It appears in the header, footer,
-  // page titles, the About/Terms pages and the WhatsApp messages.
-  brandName: "ToteNest",
+  // Working name. Change it here and the whole site, every page and every
+  // WhatsApp message changes with it.
+  brandName: "Eriola",
+  legalName: "DDT Erioluwa Production", // the CAC-registered company, shown in the footer
+  tagline: "Classy bags, timeless style",
 
   // TODO: the real business WhatsApp number: digits only, with country code (e.g. 2348012345678).
   whatsappNumber: "2348075566140",
 
   // TODO: the real business bank account. It must match the registered business name.
   bank: {
-    accountName: "ToteNest Store",
+    accountName: "DDT Erioluwa Production",
     accountNumber: "0614777687",
     bankName: "Guaranty Trust Bank"
   },
 
-  // TODO: a payment link from Paystack, Flutterwave or Opay. Leave "" until it exists.
-  // This site cannot take card numbers itself; the link is what actually charges the card.
-  cardPaymentLink: "" ,
+  // Shop details shown in the footer and on the pages.
+  address: "Aco Estate, Abuja, FCT",
+  openingHours: "Monday to Saturday, 9am to 6pm",
+  instagram: "",   // e.g. "https://instagram.com/yourshop". Leave "" to hide the icon.
+  tiktok: "",
+  facebook: "",
+
+  // PAYSTACK (online payment: card, bank transfer, USSD).
+  // Leave "" to run the checkout in DEMO mode: the whole flow works, but no money is taken.
+  // Paste your TEST public key (starts with pk_test_) to try real Paystack test payments,
+  // then your LIVE public key (pk_live_) once Paystack has approved the business.
+  // Only the PUBLIC key goes here. The SECRET key never goes in the website.
+  paystackPublicKey: "",
+
+  // Items at or above this price appear in the "Signature" collection.
+  signatureMinPrice: 25000,
+
+  // Old card payment link (Paystack/Flutterwave payment page). Only used if paystackPublicKey is "".
+  cardPaymentLink: "",
 
   // Supabase (the shop database). The publishable key is safe to keep here.
   // NEVER put the secret key or the service_role key in this file.

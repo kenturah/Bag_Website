@@ -3,20 +3,24 @@
 Static online store (no framework, no build step) for a ladies' bags, accessories and home appliances business in Abuja, Nigeria.
 
 ## Brand
-- Palette (Midnight Truffle + Whipped Cream), all defined in `css/tokens.css`:
-  - Midnight Espresso `#24202B` (header text, hero, footer)
-  - Dark Truffle `#3A251C` (headings, prices)
-  - Warm Cognac `#A97061` (decoration) and deeper cognac `#9A604F` (buttons, active tab)
-  - Champagne Glow `#FFF0DF` (highlights)
-  - Page background `#FFF8F0`, cards white
-- Fonts: Fraunces (headings) and IBM Plex Sans (body), loaded from Google Fonts.
-- The body is always light. The hero and footer are dark. Do not add a dark mode without asking.
+- Working name "Eriola" (final name still undecided), trading name of DDT Erioluwa Production. Look: quiet luxury.
+- Palette, all defined in `css/tokens.css`:
+  - Wine `#5A1626` (buttons, announcement bar, Signature band)
+  - Espresso `#1E1A17` (text, footer)
+  - Antique gold `#B8965A` (thin lines and icons only, never body text)
+  - Cream `#F7F1E8` page background, Sand `#E9D9C6` panels, cards white
+  - Leaf `#1F7A4D` (in stock, WhatsApp, success only)
+- Fonts: Cormorant Garamond (headings, wordmark) and Jost (body), loaded from Google Fonts.
+- Icons are fine-line inline SVG (1.2 to 1.5 stroke), never emoji. Motion is gentle and switches off under prefers-reduced-motion.
+- The body is always light. The footer is dark. Do not add a dark mode without asking.
+- Do not use product photos showing a famous designer's emblem (bag4, bag22, bag29, bag35, bag40 are hidden for this reason).
 
 ## Rules
 - Prices are in Naira (₦), written as plain numbers in `js/products.js`. Delivery is not included in prices.
-- Checkout is by WhatsApp message, bank transfer or card payment link. The site never handles card numbers.
+- Checkout: Paystack (`card`), pay on delivery (`cod`, Abuja/FCT only) or bank transfer (`transfer`). Card details are only ever typed into Paystack's own window. With `paystackPublicKey` empty, Paystack runs as a clearly labelled demo. An order is marked paid only by `supabase/functions/paystack-webhook`, never by the browser.
+- Delivery fees are not fixed: they are always confirmed on WhatsApp.
 - Never hardcode the business name. Use `CONFIG.brandName` in JavaScript and the `data-brand` attribute in HTML. The name is still undecided.
-- Scripts share one global scope. Load order is `config.js`, `products.js`, `cart.js`, `main.js`. Use plain script tags, not ES modules.
+- Scripts share one global scope (see the shop load order below). Use plain script tags, not ES modules.
 - CSS load order is `tokens.css`, `base.css`, `components.css`. Later rules in `components.css` override earlier ones.
 - Product photos live in `images/products/<bags|appliances>/<id>.webp`.
 
@@ -35,4 +39,5 @@ Static online store (no framework, no build step) for a ladies' bags, accessorie
 ## Open items
 - Placeholder WhatsApp number and bank details in `js/config.js` must be replaced.
 - Business is not registered yet and not VAT-registered. The pages in `pages/` are drafts with highlighted blanks.
-- Delivery text must reflect an Abuja base.
+- Paystack: add the public key in `js/config.js`, deploy `paystack-webhook` and set PAYSTACK_SECRET_KEY as a Supabase secret.
+- Founder photo and story (index.html founder section, pages/about.html).

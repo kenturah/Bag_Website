@@ -1,6 +1,6 @@
 "use strict";
 /* CART: cart state (saved in the browser), totals, cart drawer and WhatsApp order messages. */
-var state = { category: "Home", query: "", cart: {} };
+var state = { category: "All", query: "", cart: {} };
 
 try {
     var saved = localStorage.getItem("totenest_cart");
@@ -62,28 +62,31 @@ function cartCount() { return cartEntries().reduce(function (s, e) { return s + 
 function renderCart() {
     var count = cartCount();
     var badge = document.getElementById("cartBadge");
-    badge.style.display = count > 0 ? "flex" : "none";
+    var before = badge.textContent;
+    badge.hidden = count === 0;
     badge.textContent = count;
+    if (count > 0 && String(count) !== before) { badge.classList.remove("bump"); void badge.offsetWidth; badge.classList.add("bump"); }
     document.getElementById("cartTotal").textContent = money(cartTotal());
 
     var itemsEl = document.getElementById("drawerItems");
     var entries = cartEntries();
+    document.getElementById("drawerFoot").hidden = entries.length === 0;
     if (entries.length === 0) {
-      itemsEl.innerHTML = '<div class="empty-state" style="padding:30px 0;"><h3>Your cart is empty</h3><p>Tap the + on any item to add it.</p></div>';
+      itemsEl.innerHTML = '<div class="empty-state" style="padding:48px 0;"><h3>Your bag is empty</h3><p>Tap "Add to bag" on any piece to start.</p></div>';
       return;
     }
     itemsEl.innerHTML = entries.map(function (e) {
       var atMax = e.qty >= e.product.stock;
       return (
-        '<div class="drawer-item" data-id="' + e.product.id + '">' +
+        '<div class="drawer-item" data-id="' + esc(e.product.id) + '">' +
           '<div class="thumb">' + mediaFor(e.product) + "</div>" +
           '<div class="info">' +
-            '<div class="name">' + e.product.name + "</div>" +
-            '<div class="unit">' + money(e.product.price) + " each" + (atMax ? " · max in stock" : "") + "</div>" +
+            '<div class="name">' + esc(e.product.name) + "</div>" +
+            '<div class="unit">' + money(e.product.price) + " each" + (atMax ? " · all we have" : "") + "</div>" +
             '<div class="qty-row">' +
-              '<button class="qty-btn" data-action="dec">−</button>' +
+              '<button class="qty-btn" data-action="dec" aria-label="One less">−</button>' +
               '<span class="qty-val">' + e.qty + "</span>" +
-              '<button class="qty-btn" data-action="inc"' + (atMax ? " disabled" : "") + '>+</button>' +
+              '<button class="qty-btn" data-action="inc" aria-label="One more"' + (atMax ? " disabled" : "") + '>+</button>' +
               '<button class="remove-link" data-action="remove">Remove</button>' +
             "</div>" +
           "</div>" +
@@ -100,13 +103,38 @@ function renderCart() {
   }
 
 function openCart() {
-    document.getElementById("cartDrawer").classList.add("open");
-    document.getElementById("overlay").classList.add("open");
+    if (!anyOpen()) lastFocus = document.activeElement;
+    setOpen(document.getElementById("infoSheet"), false);
+    setOpen(document.getElementById("menuDrawer"), false);
+    setOpen(document.getElementById("cartDrawer"), true);
+    syncOverlay();
+    setTimeout(function () { document.getElementById("drawerCloseBtn").focus(); }, 50);
   }
 
 function closeCart() {
-    document.getElementById("cartDrawer").classList.remove("open");
-    document.getElementById("overlay").classList.remove("open");
+    setOpen(document.getElementById("cartDrawer"), false);
+    syncOverlay();
+  }
+
+// The business bank account, with a copy button. Used by the bag and the checkout.
+function bankBoxHtml() {
+    return '<div class="bank-box">' +
+      '<div class="bank-row"><span><span class="k">Account name</span><br><span class="v">' + esc(CONFIG.bank.accountName) + "</span></span></div>" +
+      '<div class="bank-row"><span><span class="k">Account number</span><br><span class="v">' + esc(CONFIG.bank.accountNumber) + '</span></span><button class="copy-btn" id="copyAcctBtn">Copy</button></div>' +
+      '<div class="bank-row"><span><span class="k">Bank</span><br><span class="v">' + esc(CONFIG.bank.bankName) + "</span></span></div>" +
+    "</div>";
+  }
+
+function wireCopyButton() {
+    var copyBtn = document.getElementById("copyAcctBtn");
+    if (!copyBtn) return;
+    copyBtn.addEventListener("click", function () {
+      try {
+        navigator.clipboard.writeText(CONFIG.bank.accountNumber);
+        copyBtn.textContent = "Copied";
+        setTimeout(function () { copyBtn.textContent = "Copy"; }, 1400);
+      } catch (e) { /* clipboard unavailable */ }
+    });
   }
 
 function waLink(text) {
@@ -118,8 +146,8 @@ function orderLines(note) {
     cartEntries().forEach(function (e) {
       lines.push("• " + e.product.name + " x" + e.qty + " — " + money(e.product.price * e.qty));
     });
-    lines.push("", "Total: " + money(cartTotal()));
+    lines.push("", "Items total: " + money(cartTotal()), "Delivery: please confirm the fee");
     if (note) lines.push("", note);
-    lines.push("", "Name: ", "Delivery address: ");
+    lines.push("", "Name: ", "Delivery address: ", "State: ");
     return lines.join("\n");
   }

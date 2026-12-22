@@ -1,23 +1,37 @@
-/* DESIGN TOKENS: change the brand colours here and the whole site updates.
-   Palette: Midnight Truffle + Whipped Cream.
-   --brand #24202B Midnight Espresso | --brand-deep #3A251C Dark Truffle
-   --cognac #A97061 Warm Cognac (decoration) | --accent #9A604F deeper cognac (buttons, text)
-   --champagne #FFF0DF Champagne Glow | --bg #FFF8F0 page background */
+/* DESIGN TOKENS: change the brand colours and fonts here and the whole site updates.
+   Brand: quiet luxury.
+   --wine #5A1626 (buttons, brand bands) | --ink #1E1A17 Espresso (text, footer)
+   --gold #B8965A Antique gold (thin lines and icons only, never body text)
+   --bg #F7F1E8 Cream (page) | --sand #E9D9C6 (panels) | --leaf #1F7A4D (in stock, success) */
 :root{
-   --brand:#24202B;
-   --brand-deep:#3A251C;
-   --header-bg:#F7F2EC;
-   --ink:#24202B;
-   --ink-soft:#6F6058;
-   --bg:#FFF8F0;
+   --wine:#5A1626;
+   --wine-deep:#47101D;
+   --ink:#1E1A17;
+   --ink-soft:#5E554D;
+   --muted:#6E655C;
+   --gold:#B8965A;
+   --gold-text:#8A6A35;
+   --gold-light:#D9C39A;
+   --bg:#F7F1E8;
+   --sand:#E9D9C6;
    --card:#FFFFFF;
-   --line:#EADBCB;
-   --danger:#8C3A2E;
-   --gold:#B98B6A;
-   --teal:#6B4F3F;
-   --accent:#9A604F;
-   --cognac:#A97061;
-   --champagne:#FFF0DF;
-   --wa:#1F7A4A;
-   --max-w:1280px;
+   --line:#E6DACB;
+   --line-strong:#D9CBB7;
+   --leaf:#1F7A4D;
+   --danger:#9B2C2C;
+   --wa:#1F7A4D;
+
+   /* names kept so the owner dashboard and older pages keep working */
+   --brand:#1E1A17;
+   --brand-deep:#1E1A17;
+   --accent:#5A1626;
+   --cognac:#B8965A;
+   --champagne:#F3E8D8;
+   --header-bg:#F7F1E8;
+
+   --serif:'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+   --sans:'Jost', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+   --max-w:1320px;
+   --radius:18px;
+   --ease:cubic-bezier(.2,.7,.2,1);
 }
