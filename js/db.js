@@ -56,6 +56,29 @@ function reconcileCart() {
   if (changed) persistCart();
 }
 
+// Remembers the last live product list on this phone or computer, so the next visit
+// can show products straight away while the fresh list loads in the background.
+// Prices shown from this copy are for display only: place_order re-checks them on the server.
+var PRODUCT_CACHE_KEY = "shop_products_v1";
+var PRODUCT_CACHE_MAX_AGE = 3 * 24 * 60 * 60 * 1000; // 3 days
+
+function saveProductCache(rows) {
+  try { localStorage.setItem(PRODUCT_CACHE_KEY, JSON.stringify({ at: Date.now(), rows: rows })); } catch (e) {}
+}
+
+// Returns true if a recent saved list was put in place.
+function loadProductCache() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY) || "null");
+    if (!saved || !Array.isArray(saved.rows) || saved.rows.length === 0) return false;
+    if (Date.now() - saved.at > PRODUCT_CACHE_MAX_AGE) return false;
+    PRODUCTS = sortLikeStore(saved.rows.map(rowToProduct));
+    reconcileCart();
+    if (tabList().indexOf(state.category) === -1) state.category = "Home";
+    return true;
+  } catch (e) { return false; }
+}
+
 // Always resolves: true if the live list was loaded, false if the built-in list is being used.
 function refreshProducts() {
   if (!sb) return Promise.resolve(false);
@@ -67,6 +90,7 @@ function refreshProducts() {
     }
     PRODUCTS = sortLikeStore(res.data.map(rowToProduct));
     dbOnline = true;
+    saveProductCache(res.data);
     reconcileCart();
     if (tabList().indexOf(state.category) === -1) state.category = "Home";
     return true;

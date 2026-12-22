@@ -289,11 +289,15 @@ document.querySelectorAll("[data-brand]").forEach(function (el) { el.textContent
 document.title = CONFIG.brandName + " \u2014 Bags & Home Appliances";
 
 renderCart();
+// Show products at once: the list saved from the last visit, or the built-in list.
+// Then fetch the live list in the background and redraw only if it changed.
+if (sb) loadProductCache();
+renderTabs();
+renderProducts();
+renderCart();
 if (sb) {
-  renderTabs();
-  document.getElementById("productGrid").innerHTML = '<div class="empty-state"><h3>Loading products…</h3></div>';
-  refreshProducts().then(function () { renderTabs(); renderProducts(); renderCart(); });
-} else {
-  renderTabs();
-  renderProducts();
+  var shownBefore = JSON.stringify(PRODUCTS);
+  refreshProducts().then(function (live) {
+    if (live && JSON.stringify(PRODUCTS) !== shownBefore) { renderTabs(); renderProducts(); renderCart(); }
+  });
 }
