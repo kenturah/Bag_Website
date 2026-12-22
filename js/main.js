@@ -382,7 +382,7 @@ function setOpen(el, open) {
 }
 
 function anyOpen() {
-  return ["cartDrawer", "infoSheet", "menuDrawer", "productModal"].some(function (id) { return document.getElementById(id).classList.contains("open"); });
+  return ["cartDrawer", "infoSheet", "menuDrawer", "productModal", "checkoutPage"].some(function (id) { return document.getElementById(id).classList.contains("open"); });
 }
 
 function syncOverlay() {
@@ -496,6 +496,7 @@ document.getElementById("moreBtn").addEventListener("click", function () {
 document.getElementById("drawerCloseBtn").addEventListener("click", closeCart);
 document.getElementById("infoSheetCloseBtn").addEventListener("click", closeSheet);
 document.getElementById("productCloseBtn").addEventListener("click", closeProduct);
+document.getElementById("coBack").addEventListener("click", closeCheckoutPage);
 document.getElementById("overlay").addEventListener("click", closeAll);
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeAll(); });
 

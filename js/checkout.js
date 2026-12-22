@@ -34,9 +34,36 @@ function coField(label, name, type, value, optional, auto, cls) {
   return '<div class="field ' + (cls || "") + '"><label for="co_' + name + '">' + label + (optional ? ' <span class="opt">(optional)</span>' : "") + "</label>" + input + "</div>";
 }
 
-function methodHtml(value, title, text, checked) {
+function methodHtml(value, title, text, tag, checked) {
   return '<label class="method" data-method="' + value + '"><input type="radio" name="method" value="' + value + '"' + (checked ? " checked" : "") + ">" +
-    "<span><b>" + title + "</b><span>" + text + "</span></span></label>";
+    "<span><b>" + title + "</b><span>" + text + "</span></span>" + (tag ? '<em class="method-tag">' + tag + "</em>" : "") + "</label>";
+}
+
+var coEntries = []; // a copy of the bag, kept for the summary after the bag is emptied
+
+function stepsHtml(step) {
+  var names = ["Bag", "Delivery and payment", "Confirmation"];
+  return '<ol class="co-steps" aria-label="Checkout steps">' + names.map(function (n, i) {
+    var cls = i + 1 < step ? "done" : (i + 1 === step ? "now" : "");
+    var mark = i + 1 < step ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' : (i + 1);
+    return (i ? '<li class="co-sep" aria-hidden="true"></li>' : "") + '<li class="' + cls + '"' + (cls === "now" ? ' aria-current="step"' : "") + "><span>" + mark + "</span>" + n + "</li>";
+  }).join("") + "</ol>";
+}
+
+function summaryHtml(total, stateName, ctaHtml) {
+  return '<aside class="co-summary">' +
+    "<h2>Your order</h2>" +
+    '<div class="co-items">' + coEntries.map(function (e) {
+      return '<div class="co-item"><div class="co-thumb">' + mediaFor(e.product) + (e.qty > 1 ? "<i>" + e.qty + "</i>" : "") + "</div>" +
+        "<div><b>" + esc(e.product.name) + "</b><span>Qty " + e.qty + "</span></div><span>" + money(e.product.price * e.qty) + "</span></div>";
+    }).join("") + "</div>" +
+    '<div class="co-lines"><div><span>Items</span><span>' + money(total) + "</span></div>" +
+    '<div><span>Delivery' + (stateName ? " to " + esc(stateName === ABUJA ? "Abuja" : stateName) : "") + '</span><span id="coFeeLine">Confirmed on WhatsApp</span></div></div>' +
+    '<div class="co-total"><span>Total</span><span>' + money(total) + "<small>+ delivery</small></span></div>" +
+    (ctaHtml || "") +
+    '<p class="co-safe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' +
+      "Your order is saved before you pay, and card details go straight to Paystack. We never see or store them.</p>" +
+  "</aside>";
 }
 
 function checkoutFormHtml(method) {
@@ -46,27 +73,34 @@ function checkoutFormHtml(method) {
   }).join("");
   var demo = !CONFIG.paystackPublicKey;
   return (
-    '<form id="checkoutForm" class="co-form" novalidate>' +
-      coField("Full name", "name", "text", c.name, false, "name") +
-      coField("Phone (WhatsApp)", "phone", "tel", c.phone, false, "tel") +
-      coField("Email, for your receipt", "email", "email", c.email, true, "email", "full") +
-      '<div class="field"><label for="co_state">State</label><select id="co_state" name="state" autocomplete="address-level1">' + stateOptions + "</select></div>" +
-      coField("Area or city", "city", "text", "", false, "address-level2") +
-      coField("Street address and a landmark", "address", "textarea", c.address, false, "street-address", "full") +
-      coField("Note for us", "note", "text", "", true, "off", "full") +
-      '<fieldset class="field full" style="border:0;padding:0;margin:6px 0 0"><legend class="co-legend" style="margin-bottom:8px">How would you like to pay?</legend><div class="methods">' +
-        methodHtml("card", "Pay now with Paystack" + (demo ? " (demo)" : ""), "Card, bank transfer or USSD. Instant confirmation.", method === "card") +
-        methodHtml("cod", "Pay on delivery", "Abuja only. Pay the rider by transfer or cash.", method === "cod") +
-        methodHtml("transfer", "Bank transfer", "We show our account, you send the receipt on WhatsApp.", method === "transfer") +
-      "</div></fieldset>" +
-      '<div class="summary-box full">' +
-        '<div class="bank-row"><span class="k">Items total</span><span class="v">' + money(cartTotal()) + "</span></div>" +
-        '<div class="bank-row"><span class="k">Delivery</span><span class="v" style="font-size:14px">Confirmed on WhatsApp</span></div>' +
-      "</div>" +
-      '<div class="form-error full" id="coError" role="alert"></div>' +
-      '<button type="submit" class="sheet-cta primary full" id="coSubmit" style="margin-top:0">Place order</button>' +
-    "</form>"
+    stepsHtml(2) +
+    '<h1 class="co-title" id="coTitle">Checkout</h1>' +
+    '<div class="co-grid">' +
+      '<form id="checkoutForm" class="co-main" novalidate>' +
+        '<fieldset class="co-card"><legend>Your details</legend><div class="co-form">' +
+          coField("Full name", "name", "text", c.name, false, "name") +
+          coField("Phone (WhatsApp)", "phone", "tel", c.phone, false, "tel") +
+          coField("Email, for your receipt", "email", "email", c.email, true, "email", "full") +
+          '<div class="field"><label for="co_state">State</label><select id="co_state" name="state" autocomplete="address-level1">' + stateOptions + "</select></div>" +
+          coField("Area or city", "city", "text", "", false, "address-level2") +
+          coField("Street address and a landmark", "address", "text", c.address, false, "street-address", "full") +
+          coField("Note for us", "note", "text", "", true, "off", "full") +
+        "</div></fieldset>" +
+        '<fieldset class="co-card"><legend>How would you like to pay?</legend><div class="methods">' +
+          methodHtml("card", "Pay now with Paystack" + (demo ? " (demo)" : ""), "Card, bank transfer or USSD. Instant confirmation by email and WhatsApp.", "Fastest", method === "card") +
+          methodHtml("cod", "Pay on delivery", "Pay the rider by transfer or cash when your order arrives.", "Abuja only", method === "cod") +
+          methodHtml("transfer", "Bank transfer, confirm on WhatsApp", "We show our account details, you transfer and send the receipt on WhatsApp.", "", method === "transfer") +
+        "</div></fieldset>" +
+      "</form>" +
+      '<div class="co-side" id="coSide"></div>' +
+    "</div>"
   );
+}
+
+function renderCoSide(stateName) {
+  document.getElementById("coSide").innerHTML = summaryHtml(cartTotal(), stateName,
+    '<div class="form-error" id="coError" role="alert"></div>' +
+    '<button type="submit" form="checkoutForm" class="co-pay" id="coSubmit">Place order</button>');
 }
 
 function readCheckoutForm() {
@@ -105,8 +139,12 @@ function syncCheckoutForm() {
   if (!abuja && codInput.checked) { codInput.checked = false; f.querySelector('input[value="card"]').checked = true; }
   var checked = f.querySelector('input[name="method"]:checked');
   var m = checked ? checked.value : "";
-  document.getElementById("coSubmit").textContent =
-    m === "card" ? "Continue to payment · " + money(cartTotal()) :
+  var btn = document.getElementById("coSubmit");
+  if (btn.disabled) return;
+  var label = document.querySelector(".co-summary .co-lines div:nth-child(2) span");
+  if (label) label.textContent = "Delivery" + (st ? " to " + (st === ABUJA ? "Abuja" : st) : "");
+  btn.textContent =
+    m === "card" ? "Pay " + money(cartTotal()) + " securely" :
     m === "cod" ? "Place order, pay on delivery" :
     m === "transfer" ? "Place order and see bank details" : "Place order";
 }
@@ -131,7 +169,9 @@ function friendlyOrderError(msg) {
 function startCheckout(method) {
   if (cartCount() === 0) return;
   closeCart();
-  openSheet("Checkout", checkoutFormHtml(method));
+  coEntries = cartEntries();
+  openCheckoutPage(checkoutFormHtml(method));
+  renderCoSide(loadCustomer().state || "");
   var form = document.getElementById("checkoutForm");
   var errEl = document.getElementById("coError");
   var btn = document.getElementById("coSubmit");
@@ -142,7 +182,7 @@ function startCheckout(method) {
     ev.preventDefault();
     var c = readCheckoutForm();
     var problem = validateCheckout(c);
-    if (problem) { errEl.textContent = problem; return; }
+    if (problem) { errEl.textContent = problem; errEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     errEl.textContent = "";
     var label = btn.textContent;
     btn.disabled = true;
@@ -183,7 +223,7 @@ function loadPaystack() {
 
 function payWithPaystack(order, entries, c) {
   if (!CONFIG.paystackPublicKey) { showDemoPaystack(order, entries, c); return; }
-  openSheet("Payment", '<p style="text-align:center;padding:30px 0">Opening Paystack…</p>');
+  coResult(2, '<p style="text-align:center;padding:30px 0">Opening Paystack…</p>', order);
   loadPaystack().then(function () {
     var handler = window.PaystackPop.setup({
       key: CONFIG.paystackPublicKey,
@@ -205,7 +245,7 @@ function payWithPaystack(order, entries, c) {
 // DEMO: a stand-in for the Paystack window so the whole flow can be tried before the
 // business account is approved. Nothing is charged and the order is NOT marked as paid.
 function showDemoPaystack(order, entries, c) {
-  openSheet("Payment (demo)", (
+  coResult(2, (
     '<p class="demo-note"><b>Demo mode.</b> This is a stand-in for the Paystack window. No money is taken. Add your Paystack public key in <code>js/config.js</code> to take real payments.</p>' +
     '<div class="ps-demo">' +
       '<div class="ps-demo-head"><span>Paystack</span><span>' + esc(c.email) + "</span></div>" +
@@ -216,7 +256,7 @@ function showDemoPaystack(order, entries, c) {
         '<button type="button" id="psDemoCancel" style="text-align:center">Cancel</button>' +
       "</div>" +
     "</div>"
-  ));
+  ), order);
   document.getElementById("psDemoPay").addEventListener("click", function () { showOrderPlaced("card-paid", order, entries, c, "", true); });
   document.getElementById("psDemoCancel").addEventListener("click", function () { showOrderPlaced("card-unpaid", order, entries, c); });
 }
@@ -252,8 +292,32 @@ function showOrderPlaced(method, order, entries, c, problem, demo) {
   }
 
   html += '<a class="track-link" href="track.html?order=' + encodeURIComponent(order.number) + '">Track this order</a>';
-  openSheet("Order placed", html);
+  coResult(3, html, order);
   wireCopyButton();
   var retry = document.getElementById("retryPayBtn");
   if (retry) retry.addEventListener("click", function () { payWithPaystack(order, entries, c); });
+}
+
+// ---------- The checkout page itself ----------
+function openCheckoutPage(html) {
+  var page = document.getElementById("checkoutPage");
+  document.getElementById("coWrap").innerHTML = html;
+  setOpen(page, true);
+  page.scrollTop = 0;
+  syncOverlay();
+}
+
+function closeCheckoutPage() {
+  setOpen(document.getElementById("checkoutPage"), false);
+  syncOverlay();
+}
+
+// Payment and confirmation screens: one column, with the order summary beside it.
+function coResult(step, html, order) {
+  document.getElementById("coWrap").innerHTML =
+    stepsHtml(step) +
+    '<h1 class="co-title" id="coTitle">' + (step === 3 ? "Thank you" : "Payment") + "</h1>" +
+    '<div class="co-grid"><div class="co-main"><div class="co-card co-result">' + html + "</div></div>" +
+    '<div class="co-side">' + summaryHtml(order.total, "", "") + "</div></div>";
+  document.getElementById("checkoutPage").scrollTop = 0;
 }
