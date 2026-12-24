@@ -190,14 +190,19 @@ function startCheckout(method) {
     var entries = cartEntries().map(function (e) { return { name: e.product.name, qty: e.qty, price: e.product.price }; });
 
     // The order is saved first; the server works out the real total from its own prices.
-    placeOrderRemote(c, c.method).then(function (order) {
+    // Without the database (offline or paused), the order goes to the shop on WhatsApp instead.
+    var saving = (sb && dbOnline) ? placeOrderRemote(c, c.method) : Promise.resolve({
+      number: "WA-" + Date.now().toString(36).slice(-5).toUpperCase(), total: cartTotal(), offline: true
+    });
+    saving.then(function (order) {
       saveCustomer(c);
       try { localStorage.setItem("tn_last_order", order.number); } catch (e) { /* ignore */ }
       state.cart = {};
       persistCart();
       renderCart();
       refreshProducts().then(function () { drawAll(); });
-      if (c.method === "card") payWithPaystack(order, entries, c);
+      if (c.method === "card" && order.offline && CONFIG.paystackPublicKey) showOrderPlaced("card-unpaid", order, entries, c, "Online payment is not available right now.");
+      else if (c.method === "card") payWithPaystack(order, entries, c);
       else showOrderPlaced(c.method, order, entries, c);
     }).catch(function (e) {
       btn.disabled = false;
@@ -283,7 +288,7 @@ function showOrderPlaced(method, order, entries, c, problem, demo) {
   } else if (method === "card-unpaid") {
     html +=
       "<p>" + (problem ? esc(problem) + " " : "") + "Your order is saved but not paid yet. You can try Paystack again, or pay by bank transfer instead.</p>" +
-      '<button class="sheet-cta primary" id="retryPayBtn">Try Paystack again</button>' +
+      (order.offline ? "" : '<button class="sheet-cta primary" id="retryPayBtn">Try Paystack again</button>') +
       '<a class="sheet-cta wa" href="' + esc(waLink(orderMessage(order, entries, c, "I could not finish paying online. Please help."))) + '" target="_blank" rel="noopener">Get help on WhatsApp</a>';
   } else {
     html +=
@@ -291,7 +296,8 @@ function showOrderPlaced(method, order, entries, c, problem, demo) {
       '<a class="sheet-cta wa" href="' + esc(waLink(orderMessage(order, entries, c, "pay on delivery (Abuja)"))) + '" target="_blank" rel="noopener">Confirm on WhatsApp</a>';
   }
 
-  html += '<a class="track-link" href="track.html?order=' + encodeURIComponent(order.number) + '">Track this order</a>';
+  if (order.offline) html = html.replace("Keep this order number: you will need it to track your order.", "Send it to us on WhatsApp below so we can confirm it.");
+  else html += '<a class="track-link" href="track.html?order=' + encodeURIComponent(order.number) + '">Track this order</a>';
   coResult(3, html, order);
   wireCopyButton();
   var retry = document.getElementById("retryPayBtn");

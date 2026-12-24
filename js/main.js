@@ -509,35 +509,13 @@ document.querySelectorAll("[data-go]").forEach(function (b) {
   b.addEventListener("click", function (ev) { ev.preventDefault(); goCategory(b.getAttribute("data-go")); });
 });
 
-// Payment buttons in the bag. With the live database they go to the full checkout;
-// without it, the shop falls back to ordering on WhatsApp.
-document.getElementById("payCardBtn").addEventListener("click", function () {
-  if (cartCount() === 0) return;
-  if (sb && dbOnline) { startCheckout("card"); return; }
-  closeCart();
-  openSheet("Pay online", (
-    "<p>Online payment is not available at the moment. You can still order on WhatsApp and pay by transfer, or on delivery within Abuja.</p>" +
-    '<a class="sheet-cta wa" href="' + esc(waLink(orderLines("Payment: I'd like to pay online, please share how."))) + '" target="_blank" rel="noopener">' + ICON.chat + "Order on WhatsApp</a>"
-  ));
-});
-
-document.getElementById("payWaBtn").addEventListener("click", function () {
-  if (cartCount() === 0) return;
-  if (sb && dbOnline) { startCheckout("cod"); return; }
-  window.open(waLink(orderLines("Payment: on delivery (Abuja)")), "_blank");
-  closeCart();
-});
-
-document.getElementById("payTransferBtn").addEventListener("click", function () {
-  if (cartCount() === 0) return;
-  if (sb && dbOnline) { startCheckout("transfer"); return; }
-  closeCart();
-  openSheet("Bank transfer", (
-    "<p>Transfer <strong>" + money(cartTotal()) + "</strong> to the account below, then send us the receipt on WhatsApp so we can confirm and start packing.</p>" +
-    bankBoxHtml() +
-    '<a class="sheet-cta wa" href="' + esc(waLink(orderLines("Payment: bank transfer. I have sent the money, here is my receipt."))) + '" target="_blank" rel="noopener">' + ICON.chat + "I have sent it, tell the shop</a>"
-  ));
-  wireCopyButton();
+// Payment buttons in the bag all open the checkout page. If the database cannot be reached,
+// the checkout still works and sends the order to the shop on WhatsApp.
+[["payCardBtn", "card"], ["payWaBtn", "cod"], ["payTransferBtn", "transfer"]].forEach(function (x) {
+  document.getElementById(x[0]).addEventListener("click", function () {
+    if (cartCount() === 0) return;
+    startCheckout(x[1]);
+  });
 });
 
 // ---------- Fill in names, links and contact details from config.js ----------
