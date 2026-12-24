@@ -42,7 +42,7 @@ function methodHtml(value, title, text, tag, checked) {
 var coEntries = []; // a copy of the bag, kept for the summary after the bag is emptied
 
 function stepsHtml(step) {
-  var names = ["Bag", "Delivery and payment", "Confirmation"];
+  var names = ["Bag and delivery", "Payment", "Confirmation"];
   return '<ol class="co-steps" aria-label="Checkout steps">' + names.map(function (n, i) {
     var cls = i + 1 < step ? "done" : (i + 1 === step ? "now" : "");
     var mark = i + 1 < step ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' : (i + 1);
@@ -50,12 +50,18 @@ function stepsHtml(step) {
   }).join("") + "</ol>";
 }
 
-function summaryHtml(total, stateName, ctaHtml) {
+function summaryHtml(total, stateName, ctaHtml, editable) {
   return '<aside class="co-summary">' +
-    "<h2>Your order</h2>" +
+    "<h2>Your order <small>" + coEntries.reduce(function (n, e) { return n + e.qty; }, 0) + " item" + (coEntries.reduce(function (n, e) { return n + e.qty; }, 0) === 1 ? "" : "s") + "</small></h2>" +
     '<div class="co-items">' + coEntries.map(function (e) {
       return '<div class="co-item"><div class="co-thumb">' + mediaFor(e.product) + (e.qty > 1 ? "<i>" + e.qty + "</i>" : "") + "</div>" +
-        "<div><b>" + esc(e.product.name) + "</b><span>Qty " + e.qty + "</span></div><span>" + money(e.product.price * e.qty) + "</span></div>";
+        "<div><b>" + esc(e.product.name) + "</b>" +
+          (editable
+            ? '<div class="co-qty"><button type="button" data-co="dec" data-id="' + esc(e.product.id) + '" aria-label="One less ' + esc(e.product.name) + '">−</button><span>' + e.qty + "</span>" +
+              '<button type="button" data-co="inc" data-id="' + esc(e.product.id) + '" aria-label="One more ' + esc(e.product.name) + '"' + (e.qty >= e.product.stock ? " disabled" : "") + ">+</button>" +
+              '<button type="button" class="co-remove" data-co="remove" data-id="' + esc(e.product.id) + '">Remove</button></div>'
+            : "<span>Qty " + e.qty + "</span>") +
+        "</div><span>" + money(e.product.price * e.qty) + "</span></div>";
     }).join("") + "</div>" +
     '<div class="co-lines"><div><span>Items</span><span>' + money(total) + "</span></div>" +
     '<div><span>Delivery' + (stateName ? " to " + esc(stateName === ABUJA ? "Abuja" : stateName) : "") + '</span><span id="coFeeLine">Confirmed on WhatsApp</span></div></div>' +
@@ -73,8 +79,8 @@ function checkoutFormHtml(method) {
   }).join("");
   var demo = !CONFIG.paystackPublicKey;
   return (
-    stepsHtml(2) +
-    '<h1 class="co-title" id="coTitle">Checkout</h1>' +
+    stepsHtml(1) +
+    '<h1 class="co-title" id="coTitle">Your bag</h1>' +
     '<div class="co-grid">' +
       '<form id="checkoutForm" class="co-main" novalidate>' +
         '<fieldset class="co-card"><legend>Your details</legend><div class="co-form">' +
@@ -100,7 +106,37 @@ function checkoutFormHtml(method) {
 function renderCoSide(stateName) {
   document.getElementById("coSide").innerHTML = summaryHtml(cartTotal(), stateName,
     '<div class="form-error" id="coError" role="alert"></div>' +
-    '<button type="submit" form="checkoutForm" class="co-pay" id="coSubmit">Place order</button>');
+    '<button type="submit" form="checkoutForm" class="co-pay" id="coSubmit">Place order</button>' +
+    '<button type="button" class="co-more" id="coMore">Continue shopping</button>', true);
+  document.querySelectorAll("#coSide [data-co]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var id = b.getAttribute("data-id"), q = state.cart[id] || 0, a = b.getAttribute("data-co");
+      setQty(id, a === "inc" ? q + 1 : a === "dec" ? q - 1 : 0); // setQty redraws the bag
+    });
+  });
+  document.getElementById("coMore").addEventListener("click", closeCheckoutPage);
+}
+
+function emptyBagHtml() {
+  return stepsHtml(1) +
+    '<div class="co-empty"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><path d="M5 8.5h14l-1.2 12H6.2z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>' +
+    '<h1 class="co-title" id="coTitle">Your bag is empty</h1><p>Tap the + on any piece to add it, then come back here to check out.</p>' +
+    '<button type="button" class="btn btn-wine" id="coEmptyBack">Continue shopping</button></div>';
+}
+
+// Called whenever the bag changes. Only acts while the bag-and-details step is showing.
+function refreshCheckoutBag() {
+  var page = document.getElementById("checkoutPage");
+  if (!page || !page.classList.contains("open") || !document.getElementById("checkoutForm")) return;
+  coEntries = cartEntries();
+  if (coEntries.length === 0) { showEmptyBag(); return; }
+  renderCoSide(document.getElementById("checkoutForm").elements.state.value);
+  syncCheckoutForm();
+}
+
+function showEmptyBag() {
+  openCheckoutPage(emptyBagHtml());
+  document.getElementById("coEmptyBack").addEventListener("click", closeCheckoutPage);
 }
 
 function readCheckoutForm() {
@@ -167,19 +203,18 @@ function friendlyOrderError(msg) {
 }
 
 function startCheckout(method) {
-  if (cartCount() === 0) return;
-  closeCart();
   coEntries = cartEntries();
+  if (coEntries.length === 0) { showEmptyBag(); return; }
   openCheckoutPage(checkoutFormHtml(method));
   renderCoSide(loadCustomer().state || "");
   var form = document.getElementById("checkoutForm");
-  var errEl = document.getElementById("coError");
-  var btn = document.getElementById("coSubmit");
   form.addEventListener("change", syncCheckoutForm);
   syncCheckoutForm();
 
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
+    var errEl = document.getElementById("coError");
+    var btn = document.getElementById("coSubmit");
     var c = readCheckoutForm();
     var problem = validateCheckout(c);
     if (problem) { errEl.textContent = problem; errEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
@@ -187,6 +222,7 @@ function startCheckout(method) {
     var label = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Saving your order…";
+    document.querySelectorAll("#coSide [data-co]").forEach(function (b) { b.disabled = true; });
     var entries = cartEntries().map(function (e) { return { name: e.product.name, qty: e.qty, price: e.product.price }; });
 
     // The order is saved first; the server works out the real total from its own prices.
@@ -197,6 +233,8 @@ function startCheckout(method) {
     saving.then(function (order) {
       saveCustomer(c);
       try { localStorage.setItem("tn_last_order", order.number); } catch (e) { /* ignore */ }
+      coEntries = cartEntries(); // keep the summary of what was ordered
+      document.getElementById("coWrap").innerHTML = "";
       state.cart = {};
       persistCart();
       renderCart();
@@ -205,6 +243,7 @@ function startCheckout(method) {
       else if (c.method === "card") payWithPaystack(order, entries, c);
       else showOrderPlaced(c.method, order, entries, c);
     }).catch(function (e) {
+      document.querySelectorAll("#coSide [data-co]").forEach(function (b) { b.disabled = false; });
       btn.disabled = false;
       btn.textContent = label;
       errEl.textContent = friendlyOrderError(e.message || "Something went wrong.");

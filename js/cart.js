@@ -66,56 +66,20 @@ function renderCart() {
     badge.hidden = count === 0;
     badge.textContent = count;
     if (count > 0 && String(count) !== before) { badge.classList.remove("bump"); void badge.offsetWidth; badge.classList.add("bump"); }
-    document.getElementById("cartTotal").textContent = money(cartTotal());
-
-    var itemsEl = document.getElementById("drawerItems");
-    var entries = cartEntries();
-    document.getElementById("drawerFoot").hidden = entries.length === 0;
-    if (entries.length === 0) {
-      itemsEl.innerHTML = '<div class="empty-state" style="padding:48px 0;"><h3>Your bag is empty</h3><p>Tap "Add to bag" on any piece to start.</p></div>';
-      return;
-    }
-    itemsEl.innerHTML = entries.map(function (e) {
-      var atMax = e.qty >= e.product.stock;
-      return (
-        '<div class="drawer-item" data-id="' + esc(e.product.id) + '">' +
-          '<div class="thumb">' + mediaFor(e.product) + "</div>" +
-          '<div class="info">' +
-            '<div class="name">' + esc(e.product.name) + "</div>" +
-            '<div class="unit">' + money(e.product.price) + " each" + (atMax ? " · all we have" : "") + "</div>" +
-            '<div class="qty-row">' +
-              '<button class="qty-btn" data-action="dec" aria-label="One less">−</button>' +
-              '<span class="qty-val">' + e.qty + "</span>" +
-              '<button class="qty-btn" data-action="inc" aria-label="One more"' + (atMax ? " disabled" : "") + '>+</button>' +
-              '<button class="remove-link" data-action="remove">Remove</button>' +
-            "</div>" +
-          "</div>" +
-        "</div>"
-      );
-    }).join("");
-    itemsEl.querySelectorAll(".drawer-item").forEach(function (row) {
-      var id = row.getAttribute("data-id");
-      var current = state.cart[id];
-      row.querySelector('[data-action="inc"]').addEventListener("click", function () { setQty(id, current + 1); });
-      row.querySelector('[data-action="dec"]').addEventListener("click", function () { setQty(id, current - 1); });
-      row.querySelector('[data-action="remove"]').addEventListener("click", function () { setQty(id, 0); });
-    });
+    // Keep the checkout page's bag in step while it is open.
+    if (typeof refreshCheckoutBag === "function") refreshCheckoutBag();
   }
 
+// The bag button opens the checkout page straight away: bag, details and payment on one page.
 function openCart() {
     if (!anyOpen()) lastFocus = document.activeElement;
     setOpen(document.getElementById("infoSheet"), false);
     setOpen(document.getElementById("menuDrawer"), false);
     setOpen(document.getElementById("productModal"), false);
-    setOpen(document.getElementById("cartDrawer"), true);
-    syncOverlay();
-    setTimeout(function () { document.getElementById("drawerCloseBtn").focus(); }, 50);
+    startCheckout("card");
   }
 
-function closeCart() {
-    setOpen(document.getElementById("cartDrawer"), false);
-    syncOverlay();
-  }
+function closeCart() { closeCheckoutPage(); }
 
 // The business bank account, with a copy button. Used by the bag and the checkout.
 function bankBoxHtml() {

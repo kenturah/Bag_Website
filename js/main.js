@@ -342,7 +342,6 @@ function openProductDetail(id, keepQty) {
       addQtyToCart(p.id, qty);
       closeProduct();
       showToast(p.name + " added to your bag");
-      openCart();
     });
     document.querySelectorAll("#productBody [data-colour]").forEach(function (b) {
       b.addEventListener("click", function () { openProductDetail(b.getAttribute("data-colour")); });
@@ -382,7 +381,7 @@ function setOpen(el, open) {
 }
 
 function anyOpen() {
-  return ["cartDrawer", "infoSheet", "menuDrawer", "productModal", "checkoutPage"].some(function (id) { return document.getElementById(id).classList.contains("open"); });
+  return ["infoSheet", "menuDrawer", "productModal", "checkoutPage"].some(function (id) { return document.getElementById(id).classList.contains("open"); });
 }
 
 function syncOverlay() {
@@ -399,7 +398,6 @@ function openSheet(title, html, wide) {
   document.getElementById("infoSheetBody").innerHTML = html;
   document.getElementById("infoSheetBody").scrollTop = 0;
   setOpen(document.getElementById("productModal"), false);
-  setOpen(document.getElementById("cartDrawer"), false);
   setOpen(document.getElementById("menuDrawer"), false);
   setOpen(sheet, true);
   syncOverlay();
@@ -426,7 +424,6 @@ function closeMenu() {
 
 function closeAll() {
   closeProduct();
-  closeCart();
   closeSheet();
   closeMenu();
 }
@@ -493,7 +490,6 @@ document.getElementById("moreBtn").addEventListener("click", function () {
   renderProducts();
 });
 
-document.getElementById("drawerCloseBtn").addEventListener("click", closeCart);
 document.getElementById("infoSheetCloseBtn").addEventListener("click", closeSheet);
 document.getElementById("productCloseBtn").addEventListener("click", closeProduct);
 document.getElementById("coBack").addEventListener("click", closeCheckoutPage);
@@ -507,15 +503,6 @@ document.getElementById("heroCard").addEventListener("click", function () { open
 
 document.querySelectorAll("[data-go]").forEach(function (b) {
   b.addEventListener("click", function (ev) { ev.preventDefault(); goCategory(b.getAttribute("data-go")); });
-});
-
-// Payment buttons in the bag all open the checkout page. If the database cannot be reached,
-// the checkout still works and sends the order to the shop on WhatsApp.
-[["payCardBtn", "card"], ["payWaBtn", "cod"], ["payTransferBtn", "transfer"]].forEach(function (x) {
-  document.getElementById(x[0]).addEventListener("click", function () {
-    if (cartCount() === 0) return;
-    startCheckout(x[1]);
-  });
 });
 
 // ---------- Fill in names, links and contact details from config.js ----------
