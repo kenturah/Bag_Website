@@ -9,24 +9,27 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="images/brand/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/tokens.css?v=3">
-<link rel="stylesheet" href="css/pages.css?v=3">
+<link rel="stylesheet" href="css/tokens.css?v=4">
+<link rel="stylesheet" href="css/pages.css?v=4">
 </head>
 <body>
 <div class="announce">Delivered from Abuja to every state in Nigeria <span aria-hidden="true">·</span> Pay on delivery within Abuja</div>
 <header class="pg-head"><div class="pg-head-in"><a class="pg-back" href="index.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Shop</a><a class="pg-brand" href="index.html" data-brand>Eriola</a><a class="pg-wa" data-wa href="#" target="_blank" rel="noopener">WhatsApp us</a></div></header>
-<main class="prose">
-<h1>Track your order</h1>
-<p>Enter your order number and the phone number you used when you ordered.</p>
-<form id="trackForm" class="tr-form" novalidate>
-  <label for="tr_order">Order number</label>
-  <input id="tr_order" name="order" type="text" placeholder="ORD-1001" autocomplete="off" autocapitalize="characters">
-  <label for="tr_phone">Phone number</label>
-  <input id="tr_phone" name="phone" type="tel" placeholder="0801 234 5678" autocomplete="tel">
-  <div class="tr-error" id="trError" role="alert"></div>
-  <button type="submit" class="tr-btn" id="trBtn">Track order</button>
-</form>
-<div id="trackResult" aria-live="polite"></div>
+<main class="tr-wrap">
+  <section class="tr-intro" id="trIntro">
+    <span class="tr-eyebrow">Order tracking</span>
+    <h1>Where is my order?</h1>
+    <p>Enter your order number and the phone number you ordered with. We will show you every step, from packing to your door.</p>
+  </section>
+  <form id="trackForm" class="tr-form" novalidate>
+    <div class="tr-field"><label for="tr_order">Order number</label>
+      <input id="tr_order" name="order" type="text" placeholder="ORD-1001" autocomplete="off" autocapitalize="characters"></div>
+    <div class="tr-field"><label for="tr_phone">Phone number</label>
+      <input id="tr_phone" name="phone" type="tel" placeholder="0801 234 5678" autocomplete="tel"></div>
+    <button type="submit" class="tr-btn" id="trBtn">Track order</button>
+    <div class="tr-error" id="trError" role="alert"></div>
+  </form>
+  <div id="trackResult" aria-live="polite"></div>
 </main>
 <footer class="pg-foot"><div class="pg-foot-in">
 <div class="pg-foot-col pg-foot-brand"><span class="pg-foot-name" data-brand>Eriola</span><p>Classy bags, timeless style. Handbags, accessories and home pieces from Abuja, delivered across Nigeria.</p></div>
@@ -34,9 +37,9 @@
 <div class="pg-foot-col"><h4>Help</h4><a href="track.html">Track your order</a><a href="pages/delivery.html">Delivery and fees</a><a href="pages/returns.html">Returns and exchanges</a><a data-wa href="#" target="_blank" rel="noopener">Contact us on WhatsApp</a></div>
 <div class="pg-foot-col"><h4>Company</h4><a href="pages/about.html">Our story</a><a href="pages/terms.html">Terms and conditions</a><a href="pages/privacy.html">Privacy</a></div>
 </div><div class="pg-foot-bottom">© <span data-year></span> <span data-brand>Eriola</span>, a trading name of <span data-legal></span>. Prices in Naira (₦).</div></footer>
-<script src="js/vendor/supabase.js?v=3"></script>
-<script src="js/config.js?v=3"></script>
-<script src="js/track.js?v=3"></script>
-<script src="js/page.js?v=3"></script>
+<script src="js/vendor/supabase.js?v=4"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/track.js?v=4"></script>
+<script src="js/page.js?v=4"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ Run these in the Supabase **SQL Editor**, in this order. Each can be run again s
 2. `seed-products.sql` : loads the 58 starter products
 3. Create your login (Authentication > Users > Add user), then run `make-owner.sql` with your email
 
-4. `hide-designer-bags.sql` : hides five bags whose photos show a famous designer's emblem
+4. `update-2026-12.sql` : for the new design. Hides the designer-emblem bags and lets the tracking page show product photos, the payment method and the delivery state. Safe to run more than once.
 5. (Optional but recommended) `alerts-setup.sql` : instant email and/or Telegram alerts for new orders. Edit it first, as the comments in the file explain.
 
 If you already ran an older `schema.sql`, run the new one again. It upgrades the database and keeps your products and orders.
